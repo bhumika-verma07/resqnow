@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ResQNow - Responder Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f2f4f7; }
+    header { background: #c62828; color: white; padding: 14px 18px; }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 4px 0 0; font-size: 13px; }
+    .wrap { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px; }
+    #map { flex: 2 1 420px; height: 480px; border-radius: 10px; }
+    #list { flex: 1 1 280px; max-height: 480px; overflow-y: auto; }
+    .item { background: white; padding: 10px; border-radius: 8px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.15); cursor: pointer; }
+    .item b { display: block; }
+    .SEVERE { border-left: 6px solid #b71c1c; }
+    .MODERATE { border-left: 6px solid #ef6c00; }
+    .MINOR { border-left: 6px solid #f9a825; }
+    .stats { padding: 0 12px; font-weight: bold; }
+    a { color: #1565c0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ResQNow - Responder Dashboard</h1>
+    <p>Smart Accident Detection &amp; Emergency Alert System</p>
+  </header>
+  <div class="stats" id="stats"></div>
+  <div class="wrap">
+    <div id="map"></div>
+    <div id="list"></div>
+  </div>
+
+  <script>
+    const map = L.map("map").setView([28.6139, 77.209], 11);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    const colors = { SEVERE: "#b71c1c", MINOR: "#f9a825", MODERATE: "#ef6c00" };
+    let markers = [];
+
+    async function load() {
+      const res = await fetch("/api/accidents");
+      const rows = await res.json();
+
+      markers.forEach((m) => m.remove());
+      markers = [];
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+
+      const count = (s) => rows.filter((r) => r.severity === s).length;
+      document.getElementById("stats").textContent =
+        `Total: ${rows.length}  |  Severe: ${count("SEVERE")}  |  Moderate: ${count("MODERATE")}  |  Minor: ${count("MINOR")}`;
+
+      rows.forEach((r) => {
+        const time = new Date(r.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+        const marker = L.circleMarker([r.lat, r.lng], {
+          radius: 10, color: colors[r.severity] || "#333", fillOpacity: 0.7
+        }).addTo(map).bindPopup(
+          `<b>#${r.id} ${r.severity}</b><br>${time}<br>` +
+          `Impact ${r.g_force} g, speed ${r.speed_before} → ${r.speed_after} km/h`
+        );
+        markers.push(marker);
+
+        const div = document.createElement("div");
+        div.className = "item " + r.severity;
+        div.innerHTML =
+          `<b>#${r.id} - ${r.severity}</b>${time}<br>` +
+          `Impact ${r.g_force} g, speed ${r.speed_before} → ${r.speed_after} km/h<br>` +
+          `<a href="https://maps.google.com/?q=${r.lat},${r.lng}" target="_blank">Open in Google Maps</a>`;
+        div.onclick = () => { map.setView([r.lat, r.lng], 14); marker.openPopup(); };
+        list.appendChild(div);
+      });
+
+      if (rows.length && !window.zoomed) {
+        map.setView([rows[0].lat, rows[0].lng], 12);
+        window.zoomed = true;
+      }
+    }
+
+    load();
+    setInterval(load, 5000); // refresh every 5 seconds
+  </script>
+</body>
+</html>

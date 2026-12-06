@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ResQNow</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>ResQNow</h1>
+    <p>Smart Accident Detection &amp; Emergency Alert System</p>
+  </header>
+  <p style="text-align:center"><a href="dashboard.html" target="_blank">Open Responder Dashboard</a></p>
+
+  <main>
+    <div id="status" class="status ok">Monitoring - all normal</div>
+
+    <section class="card">
+      <h2>Quick scenarios</h2>
+      <button onclick="runEvent(5, 40, 38)">Pothole</button>
+      <button onclick="runEvent(6, 0, 0)">Phone dropped</button>
+      <button onclick="runEvent(4.5, 40, 15)">Minor collision</button>
+      <button onclick="runEvent(6, 60, 20)">Moderate crash</button>
+      <button onclick="runEvent(9, 80, 5)">Severe crash</button>
+    </section>
+
+    <section class="card">
+      <h2>Custom event</h2>
+      <label>Impact (g-force): <b id="gVal">4</b></label>
+      <input type="range" id="g" min="0" max="12" step="0.5" value="4">
+      <label>Speed before (km/h): <b id="beforeVal">40</b></label>
+      <input type="range" id="before" min="0" max="120" value="40">
+      <label>Speed after (km/h): <b id="afterVal">10</b></label>
+      <input type="range" id="after" min="0" max="120" value="10">
+      <button onclick="runCustom()">Simulate this event</button>
+    </section>
+
+    <section class="card">
+      <h2>Event log</h2>
+      <div id="log"></div>
+    </section>
+  </main>
+
+  <div id="overlay" class="overlay hidden">
+    <div class="box">
+      <h2>Possible accident detected!</h2>
+      <p>Emergency alert will be sent in</p>
+      <div id="count">10</div>
+      <button class="cancel" onclick="cancelAlert()">I'M OK - CANCEL</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
