@@ -153,6 +153,7 @@ async function sendTelegramAlert(accident, nearby) {
     console.log("Telegram is not configured (check your .env file)");
     return false;
   }
+  console.log("Alert recipients configured:", chatIds.length);
 
   const mapLink = `https://maps.google.com/?q=${accident.lat},${accident.lng}`;
   const line = (p) => `• ${p.name} (${p.km.toFixed(1)} km) - https://maps.google.com/?q=${p.lat},${p.lng}`;
@@ -182,7 +183,7 @@ async function sendTelegramAlert(accident, nearby) {
         body: JSON.stringify({ chat_id: chatId, text: text, disable_web_page_preview: true })
       });
       const data = await response.json();
-      if (data.ok) anySent = true;
+      if (data.ok) { anySent = true; console.log("Telegram delivered to a recipient"); }
       else console.log(`Telegram error for ${chatId}:`, data.description);
     } catch (err) {
       console.log(`Could not reach Telegram for ${chatId}:`, err.message);
