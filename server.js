@@ -145,8 +145,11 @@ async function findNearby(lat, lng) {
 // ---------- Telegram alert ----------
 async function sendTelegramAlert(accident, nearby) {
   const token = process.env.TELEGRAM_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId) {
+  const chatIds = (process.env.TELEGRAM_CHAT_ID || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (!token || chatIds.length === 0) {
     console.log("Telegram is not configured (check your .env file)");
     return false;
   }
@@ -170,19 +173,22 @@ async function sendTelegramAlert(accident, nearby) {
   }
   text += `\nPlease check on the driver and call emergency services (112) if needed.`;
 
-  try {
-    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text: text, disable_web_page_preview: true })
-    });
-    const data = await response.json();
-    if (!data.ok) console.log("Telegram error:", data.description);
-    return data.ok;
-  } catch (err) {
-    console.log("Could not reach Telegram:", err.message);
-    return false;
+  let anySent = false;
+  for (const chatId of chatIds) {
+    try {
+      const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: chatId, text: text, disable_web_page_preview: true })
+      });
+      const data = await response.json();
+      if (data.ok) anySent = true;
+      else console.log(`Telegram error for ${chatId}:`, data.description);
+    } catch (err) {
+      console.log(`Could not reach Telegram for ${chatId}:`, err.message);
+    }
   }
+  return anySent;
 }
 
 // ---------- API ----------
